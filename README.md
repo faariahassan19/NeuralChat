@@ -1,10 +1,10 @@
-# NeuralChat 🤖⚡
+# NeuralChat 
 
 NeuralChat is a real-time AI chatbot system built with Python WebSockets and Google Gemini API. It demonstrates how modern conversational AI systems can be engineered using lightweight asynchronous backend architecture.
 
 ---
 
-## 🚀 Key Features
+##  Key Features
 
 - Real-time bidirectional communication using WebSockets  
 - Integration with Google Gemini (1.5 Flash)  
@@ -14,7 +14,7 @@ NeuralChat is a real-time AI chatbot system built with Python WebSockets and Goo
 
 ---
 
-## 🧠 System Architecture
+## System Architecture
 
 Client ↔ WebSocket Server ↔ Gemini API
 
@@ -25,7 +25,7 @@ Client ↔ WebSocket Server ↔ Gemini API
 
 ---
 
-## 🛠 Tech Stack
+##  Tech Stack
 
 - Python 3.x  
 - asyncio  
@@ -34,7 +34,7 @@ Client ↔ WebSocket Server ↔ Gemini API
 
 ---
 
-## 📦 Installation
+##  Installation
 
 Install dependencies:
 pip install websockets google-genai
@@ -44,7 +44,7 @@ export GOOGLE_API_KEY="your_api_key_here"
 
 ---
 
-## ▶️ Running the Project
+##  Running the Project
 
 ### Start the server
 python server.py
@@ -59,7 +59,7 @@ python client.py
 
 ---
 
-## 💬 Example Interaction
+##  Example Interaction
 
 Client:
 Hello
@@ -68,7 +68,7 @@ AI:
 Hello! How can I assist you today?
 ---
 
-## 👩‍💻 Author
+##  Author
 
 Built by Faria  
 AI Engineer | Systems Builder 
