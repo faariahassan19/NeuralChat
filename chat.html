@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuralChat</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface-2: #1c1c28;
+            --border: #2a2a3d;
+            --accent: #7c6ef7;
+            --accent-glow: rgba(124, 110, 247, 0.25);
+            --text-primary: #e8e8f0;
+            --text-secondary: #8888aa;
+            --user-bubble: #1e1a3f;
+            --user-bubble-border: #3d35a0;
+            --ai-bubble: #151520;
+            --ai-bubble-border: #2a2a3d;
+            --error: #ff6b6b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 50% 60% at 15% 20%, rgba(124, 110, 247, 0.06) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 85% 80%, rgba(99, 200, 255, 0.04) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ---- Header ---- */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), #63c8ff);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 16px var(--accent-glow);
+            flex-shrink: 0;
+        }
+
+        .logo-text h1 {
+            font-family: 'Space Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #6bffb8;
+            box-shadow: 0 0 6px #6bffb8;
+            animation: pulse 2s ease infinite;
+        }
+
+        .status-dot.offline {
+            background: var(--error);
+            box-shadow: 0 0 6px var(--error);
+            animation: none;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .username-badge {
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .username-badge span {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .btn-logout {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: 'Sora', sans-serif;
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        /* ---- Chat area ---- */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .chat-area::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-area::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        /* Welcome state */
+        .welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 12px;
+            opacity: 0.7;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .welcome-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .welcome h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .welcome p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 320px;
+            line-height: 1.6;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .suggestion-chip {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: 'Sora', sans-serif;
+            font-size: 12px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-chip:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Messages */
+        .message-row {
+            display: flex;
+            gap: 12px;
+            animation: messageIn 0.3s ease both;
+        }
+
+        @keyframes messageIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-row.user {
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .avatar.ai {
+            background: linear-gradient(135deg, var(--accent), #63c8ff);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .avatar.user {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+        }
+
+        .bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .bubble.ai {
+            background: var(--ai-bubble);
+            border: 1px solid var(--ai-bubble-border);
+            border-top-left-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        .bubble.user {
+            background: var(--user-bubble);
+            border: 1px solid var(--user-bubble-border);
+            border-top-right-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        .bubble .timestamp {
+            display: block;
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            opacity: 0.7;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: none;
+        }
+
+        .typing-indicator.visible {
+            display: flex;
+        }
+
+        .typing-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 14px 18px;
+        }
+
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: dot 1.4s ease infinite;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes dot {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+
+            30% {
+                transform: translateY(-6px);
+                opacity: 1;
+            }
+        }
+
+        /* Error */
+        .error-banner {
+            display: none;
+            background: rgba(255, 107, 107, 0.08);
+            border: 1px solid rgba(255, 107, 107, 0.25);
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 13px;
+            color: var(--error);
+            text-align: center;
+        }
+
+        .error-banner.visible {
+            display: block;
+        }
+
+        /* ---- Input area ---- */
+        .input-area {
+            padding: 16px 24px 20px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            position: relative;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 10px 10px 16px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-row:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        #message-input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 14px;
+            resize: none;
+            max-height: 120px;
+            line-height: 1.5;
+        }
+
+        #message-input::placeholder {
+            color: #44445a;
+        }
+
+        #send-button {
+            background: linear-gradient(135deg, var(--accent), #63c8ff);
+            color: white;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+            transition: opacity 0.2s, transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 2px 12px var(--accent-glow);
+        }
+
+        #send-button:hover:not(:disabled) {
+            opacity: 0.9;
+            box-shadow: 0 4px 18px var(--accent-glow);
+        }
+
+        #send-button:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+
+        #send-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .input-hint {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo-icon">🤖</div>
+            <div class="logo-text">
+                <h1>NeuralChat</h1>
+                <div class="status-badge">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">Connecting...</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="username-badge">Signed in as <span id="username-display">—</span></div>
+            <button class="btn-logout" id="logout-btn">Sign out</button>
+        </div>
+    </div>
+
+    <!-- Chat area -->
+    <div class="chat-area" id="chat-area">
+
+        <!-- Welcome state (shown until first message) -->
+        <div class="welcome" id="welcome-state">
+            <div class="welcome-icon">✨</div>
+            <h2>Start a conversation</h2>
+            <p>Ask me anything — I can help with questions, explanations, writing, coding, and much more.</p>
+            <div class="suggestions">
+                <button class="suggestion-chip" onclick="sendSuggestion('What is machine learning?')">What is machine
+                    learning?</button>
+                <button class="suggestion-chip" onclick="sendSuggestion('Tell me a fun fact')">Tell me a fun
+                    fact</button>
+                <button class="suggestion-chip" onclick="sendSuggestion('Help me write an email')">Help me write an
+                    email</button>
+                <button class="suggestion-chip" onclick="sendSuggestion('Explain how the internet works')">How does the
+                    internet work?</button>
+            </div>
+        </div>
+
+        <!-- Typing indicator -->
+        <div class="message-row typing-indicator" id="typing-indicator">
+            <div class="avatar ai">🤖</div>
+            <div class="bubble ai">
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error banner -->
+        <div class="error-banner" id="error-banner"></div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-area">
+        <div class="input-row">
+            <textarea id="message-input" placeholder="Message NeuralChat..." rows="1"></textarea>
+            <button id="send-button" title="Send message">➤</button>
+        </div>
+        <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+    </div>
+
+    <script>
+        // ---- Auth guard ----
+        const loggedIn = sessionStorage.getItem('loggedIn');
+        if (!loggedIn) {
+            window.location.href = './login.html';
+        }
+
+        const username = sessionStorage.getItem('username') || 'User';
+        document.getElementById('username-display').textContent = username;
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            sessionStorage.clear();
+            window.location.href = './login.html';
+        });
+
+        // ---- DOM refs ----
+        const chatArea = document.getElementById('chat-area');
+        const welcomeState = document.getElementById('welcome-state');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const errorBanner = document.getElementById('error-banner');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+
+        let isFirstMessage = true;
+        let isWaiting = false;
+
+        // ---- WebSocket ----
+        const WS_URL = 'ws://localhost:12000';
+        let socket = null;
+
+        function setStatus(online) {
+            statusDot.className = 'status-dot' + (online ? '' : ' offline');
+            statusText.textContent = online ? 'Connected' : 'Disconnected';
+            sendButton.disabled = !online || isWaiting;
+        }
+
+        function connectWebSocket() {
+            socket = new WebSocket(WS_URL);
+
+            socket.onopen = () => {
+                setStatus(true);
+                hideError();
+            };
+
+            socket.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'message') {
+                        hideTyping();
+                        appendMessage(data.content, false);
+                    } else if (data.type === 'error') {
+                        hideTyping();
+                        showError(data.content);
+                    }
+                } catch (e) {
+                    hideTyping();
+                    appendMessage(event.data, false);
+                }
+                isWaiting = false;
+                sendButton.disabled = false;
+            };
+
+            socket.onclose = () => {
+                setStatus(false);
+                hideTyping();
+                isWaiting = false;
+                sendButton.disabled = true;
+                // Auto-reconnect after 3 seconds
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            socket.onerror = () => {
+                setStatus(false);
+                showError('Cannot reach the server. Make sure server.py is running.');
+            };
+        }
+
+        connectWebSocket();
+
+        // ---- Messaging ----
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text || isWaiting || !socket || socket.readyState !== WebSocket.OPEN) return;
+
+            // Hide welcome on first message
+            if (isFirstMessage) {
+                welcomeState.style.display = 'none';
+                isFirstMessage = false;
+            }
+
+            hideError();
+            appendMessage(text, true);
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            showTyping();
+            isWaiting = true;
+            sendButton.disabled = true;
+
+            socket.send(JSON.stringify({ message: text }));
+        }
+
+        function sendSuggestion(text) {
+            messageInput.value = text;
+            sendMessage();
+        }
+
+        function appendMessage(text, isUser) {
+            const row = document.createElement('div');
+            row.className = `message-row ${isUser ? 'user' : ''}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${isUser ? 'user' : 'ai'}`;
+            avatar.textContent = isUser ? '👤' : '🤖';
+
+            const bubble = document.createElement('div');
+            bubble.className = `bubble ${isUser ? 'user' : 'ai'}`;
+
+            const textNode = document.createTextNode(text);
+            bubble.appendChild(textNode);
+
+            const ts = document.createElement('span');
+            ts.className = 'timestamp';
+            ts.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            bubble.appendChild(ts);
+
+            row.appendChild(avatar);
+            row.appendChild(bubble);
+
+            // Insert before typing indicator
+            chatArea.insertBefore(row, typingIndicator);
+            scrollToBottom();
+        }
+
+        function showTyping() {
+            typingIndicator.classList.add('visible');
+            scrollToBottom();
+        }
+
+        function hideTyping() {
+            typingIndicator.classList.remove('visible');
+        }
+
+        function showError(msg) {
+            errorBanner.textContent = '⚠ ' + msg;
+            errorBanner.classList.add('visible');
+        }
+
+        function hideError() {
+            errorBanner.classList.remove('visible');
+        }
+
+        function scrollToBottom() {
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // ---- Input handlers ----
+        sendButton.addEventListener('click', sendMessage);
+
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Auto-resize textarea
+        messageInput.addEventListener('input', () => {
+            messageInput.style.height = 'auto';
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+        });
+    </script>
+
+</body>
+
+</html>
