@@ -1,91 +1,74 @@
-# NeuralChat — LLM-Powered WebSocket Chatbot
+# NeuralChat 🤖⚡
 
-A real-time AI chat application built with Python WebSockets and Claude (Anthropic API) on the backend, and plain HTML/CSS/JS on the frontend.
+NeuralChat is a real-time AI chatbot system built with Python WebSockets and Google Gemini API. It demonstrates how modern conversational AI systems can be engineered using lightweight asynchronous backend architecture.
 
-## Project Structure
+---
 
-```
-neuralchat/
-├── server.py         # Python WebSocket server (uses Anthropic API)
-├── login.html        # Login page
-├── chat.html         # Chat interface
-├── requirements.txt  # Python dependencies
-└── README.md
-```
+## 🚀 Key Features
 
-## Features
+- Real-time bidirectional communication using WebSockets  
+- Integration with Google Gemini (1.5 Flash)  
+- Async Python backend for high responsiveness  
+- Multi-client session handling  
+- Minimal, extensible architecture for scaling  
 
-- 🤖 Real LLM responses powered by Claude (Anthropic)
-- 💬 Persistent conversation history per session
-- 🔌 Real-time WebSocket communication
-- 🔐 Simple login/auth guard (session-based)
-- 🔄 Auto-reconnect if server drops
-- ⌨️ Typing indicator while AI responds
-- 📱 Responsive, modern dark UI
+---
 
-## Setup
+## 🧠 System Architecture
 
-### 1. Install dependencies
+Client ↔ WebSocket Server ↔ Gemini API
 
-```bash
-pip install -r requirements.txt
-```
+- The client sends messages via WebSocket
+- The server processes requests asynchronously
+- Google Gemini generates intelligent responses
+- Responses are returned in real time
 
-### 2. Set your Anthropic API key
+---
 
-Get your API key from [console.anthropic.com](https://console.anthropic.com).
+## 🛠 Tech Stack
 
-**Mac/Linux:**
-```bash
-export ANTHROPIC_API_KEY=your_api_key_here
-```
+- Python 3.x  
+- asyncio  
+- websockets  
+- google-genai SDK  
 
-**Windows (Command Prompt):**
-```cmd
-set ANTHROPIC_API_KEY=your_api_key_here
-```
+---
 
-**Windows (PowerShell):**
-```powershell
-$env:ANTHROPIC_API_KEY="your_api_key_here"
-```
+## 📦 Installation
 
-### 3. Start the server
+Install dependencies:
+pip install websockets google-genai
 
-```bash
+Set your API key:
+export GOOGLE_API_KEY="your_api_key_here"
+
+---
+
+## ▶️ Running the Project
+
+### Start the server
 python server.py
-```
 
-You should see:
-```
-LLM Chat Server running on ws://localhost:12000
-```
+Server runs at:
+ws://localhost:12000
 
-### 4. Open the app
+---
 
-Open `login.html` in your browser.
+### Run the client
+python client.py
 
-**Demo credentials:**
-- Username: `admin` · Password: `1234`
-- Username: `faaria` · Password: `12345`
+---
 
-## How It Works
+## 💬 Example Interaction
 
-1. User logs in via `login.html` → credentials stored in `sessionStorage`
-2. `chat.html` checks `sessionStorage` — redirects to login if not authenticated
-3. Frontend connects to the Python WebSocket server via `ws://localhost:12000`
-4. Each message is sent as JSON: `{ "message": "..." }`
-5. Server maintains per-client conversation history and calls the Anthropic API
-6. Response is sent back as JSON: `{ "type": "message", "content": "..." }`
+Client:
+Hello
 
-## Customisation
+AI:
+Hello! How can I assist you today?
+---
 
-- **Change the AI personality**: Edit `SYSTEM_PROMPT` in `server.py`
-- **Add more credentials**: Add entries to the `VALID_CREDENTIALS` array in `login.html`
-- **Change the model**: Update the `model` field in `server.py` (e.g. `claude-haiku-4-5-20251001` for faster/cheaper responses)
-- **Conversation memory**: Adjust `max_tokens` and the history window (currently last 20 messages) in `server.py`
+## 👩‍💻 Author
 
-## Notes
-
-- This is a demo project. In production, move credential validation to the server side.
-- The WebSocket server runs on `localhost` — to deploy publicly, update the `WS_URL` in `chat.html` and bind the server to `0.0.0.0`.
+Built by Faria  
+AI Engineer | Systems Builder 
